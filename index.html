@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frame Extractor — VHu-Code</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%236C5CE7'/><text x='50%25' y='58%25' font-size='18' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='middle'>▶</text></svg>">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{
+  --bg0:#0a0a0f;--bg1:#111118;--bg2:#18181f;--bg2h:#1e1e28;
+  --brd:#252530;--brdh:#353545;
+  --t1:#ededf5;--t2:#8888a8;--t3:#44445a;
+  --ac:#6C5CE7;--ac2:#A29BFE;--acb:rgba(108,92,231,.14);
+  --gr:#00b894;--grb:rgba(0,184,148,.12);
+  --rd:#e17055;--yl:#fdcb6e;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;font-family:'Outfit',sans-serif;background:var(--bg0);color:var(--t1)}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:#252530;border-radius:3px}
+
+/* ── Layout ── */
+.wrap{max-width:960px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:0 0 40px}
+
+/* ── Header ── */
+.hdr{padding:24px 24px 18px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--brd)}
+.logo{width:42px;height:42px;border-radius:10px;background:linear-gradient(135deg,var(--ac),#a855f7);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;box-shadow:0 0 24px rgba(108,92,231,.35)}
+.hdr-txt h1{font-size:19px;font-weight:700;background:linear-gradient(90deg,#fff,var(--ac2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hdr-txt p{font-size:12px;color:var(--t2)}
+
+/* ── Drop zone ── */
+.drop-zone{margin:24px;border:2px dashed var(--brd);border-radius:16px;padding:48px 24px;text-align:center;cursor:pointer;transition:all .25s;background:var(--bg1);position:relative}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--ac);background:var(--acb);box-shadow:0 0 40px rgba(108,92,231,.12)}
+.drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-ico{font-size:48px;margin-bottom:14px}
+.drop-zone h2{font-size:16px;font-weight:600;margin-bottom:6px}
+.drop-zone p{font-size:13px;color:var(--t2)}
+.drop-zone .formats{display:flex;gap:6px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.fmt-badge{padding:3px 10px;border-radius:6px;background:rgba(108,92,231,.1);border:1px solid rgba(108,92,231,.25);color:var(--ac2);font-size:11px;font-family:'JetBrains Mono',monospace}
+
+/* ── Video list ── */
+.vlist{padding:0 24px;display:flex;flex-direction:column;gap:12px}
+.vcard{background:var(--bg2);border:1px solid var(--brd);border-radius:14px;overflow:hidden;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.vcard-top{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--brd)}
+.vcard-name{flex:1;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vcard-meta{font-size:11px;color:var(--t3);font-family:'JetBrains Mono',monospace;flex-shrink:0}
+.vcard-del{background:none;border:none;color:var(--t3);cursor:pointer;font-size:18px;padding:2px 6px;transition:color .2s}
+.vcard-del:hover{color:var(--rd)}
+.vcard-body{padding:14px 16px;display:flex;gap:16px;flex-wrap:wrap}
+
+/* ── Video preview ── */
+.vprev-wrap{flex:1;min-width:240px;display:flex;flex-direction:column;gap:10px}
+video.vp{width:100%;border-radius:8px;background:#000;max-height:220px;object-fit:contain;display:block}
+.scrubber-wrap{display:flex;flex-direction:column;gap:6px}
+.scrubber-row{display:flex;align-items:center;gap:8px}
+.scrubber-row span{font-size:10px;color:var(--t3);font-family:'JetBrains Mono',monospace;flex-shrink:0;min-width:38px}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:var(--brd);outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ac);cursor:pointer;box-shadow:0 0 8px rgba(108,92,231,.5)}
+.vcard-btns{display:flex;gap:6px;flex-wrap:wrap}
+.vbtn{padding:7px 14px;border-radius:8px;border:1px solid var(--brd);background:var(--bg2h);color:var(--t2);font-family:'Outfit',sans-serif;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.vbtn:hover{border-color:var(--ac);color:var(--ac2);background:var(--acb)}
+.vbtn.primary{background:linear-gradient(135deg,var(--ac),#a855f7);border-color:transparent;color:#fff;font-weight:600}
+.vbtn.primary:hover{transform:scale(1.03);box-shadow:0 0 16px rgba(108,92,231,.4)}
+.vbtn.success{background:var(--grb);border-color:rgba(0,184,148,.3);color:var(--gr)}
+
+/* ── Frame preview ── */
+.fprev-wrap{flex:0 0 auto;width:260px;display:flex;flex-direction:column;gap:10px}
+.frame-box{width:100%;aspect-ratio:16/9;border-radius:8px;background:#000;border:1px solid var(--brd);overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative}
+.frame-box img{width:100%;height:100%;object-fit:contain}
+.frame-box .placeholder{color:var(--t3);font-size:12px;text-align:center;padding:12px}
+.frame-ts{font-size:10px;color:var(--t3);font-family:'JetBrains Mono',monospace;text-align:center}
+.fdl-row{display:flex;gap:6px}
+
+/* ── Batch bar ── */
+.batch-bar{margin:16px 24px 0;display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--brd);border-radius:10px;padding:12px 16px}
+.batch-bar span{flex:1;font-size:13px;color:var(--t2)}
+.bbtn{padding:7px 16px;border-radius:8px;background:linear-gradient(135deg,var(--ac),#a855f7);border:none;color:#fff;font-family:'Outfit',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s}
+.bbtn:hover{transform:scale(1.03)}
+.bbtn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(0);background:var(--ac);color:#fff;padding:9px 22px;border-radius:20px;font-size:13px;font-weight:600;z-index:999;pointer-events:none;opacity:0;transition:opacity .25s}
+.toast.show{opacity:1}
+
+/* ── Progress ── */
+.prog-bar{height:3px;border-radius:2px;background:var(--brd);overflow:hidden;margin-top:4px}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--ac),#a855f7);transition:width .3s;border-radius:2px}
+
+/* ── Empty ── */
+.vlist-empty{display:none;padding:32px 24px;text-align:center;color:var(--t3);font-size:13px}
+
+/* ── Responsive ── */
+@media(max-width:600px){
+  .fprev-wrap{width:100%}
+  .vcard-body{flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <div class="hdr">
+    <div class="logo">🎞️</div>
+    <div class="hdr-txt">
+      <h1>Frame Extractor</h1>
+      <p>Extraia qualquer quadro dos seus vídeos — último frame, frame manual ou em lote</p>
+    </div>
+  </div>
+
+  <!-- Drop zone -->
+  <div class="drop-zone" id="dropZone">
+    <input type="file" id="fileInput" accept="video/*" multiple>
+    <div class="drop-ico">🎬</div>
+    <h2>Arraste vídeos aqui ou clique para selecionar</h2>
+    <p>Suporta múltiplos arquivos ao mesmo tempo</p>
+    <div class="formats">
+      <span class="fmt-badge">MP4</span>
+      <span class="fmt-badge">MOV</span>
+      <span class="fmt-badge">AVI</span>
+      <span class="fmt-badge">MKV</span>
+      <span class="fmt-badge">WEBM</span>
+      <span class="fmt-badge">M4V</span>
+    </div>
+  </div>
+
+  <!-- Batch bar (aparece quando há 2+ vídeos) -->
+  <div class="batch-bar" id="batchBar" style="display:none">
+    <span id="batchInfo">0 vídeos carregados</span>
+    <button class="bbtn" id="batchBtn" onclick="extractAllLast()">⚡ Extrair último frame de todos</button>
+  </div>
+
+  <!-- Video list -->
+  <div class="vlist" id="vlist"></div>
+  <div class="vlist-empty" id="emptyMsg">Nenhum vídeo carregado ainda.</div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────
+var videos = [];   // [{id, file, url, duration, name}]
+var frames = {};   // {id: {dataUrl, time}}
+
+// ── Init ──────────────────────────────────────────────────────
+var dropZone  = document.getElementById('dropZone');
+var fileInput = document.getElementById('fileInput');
+var vlist     = document.getElementById('vlist');
+
+fileInput.addEventListener('change', function(e){ handleFiles(e.target.files); });
+
+dropZone.addEventListener('dragover',  function(e){ e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', function(){ dropZone.classList.remove('drag'); });
+dropZone.addEventListener('drop', function(e){
+  e.preventDefault();
+  dropZone.classList.remove('drag');
+  handleFiles(e.dataTransfer.files);
+});
+
+// ── Handle files ──────────────────────────────────────────────
+function handleFiles(fileList) {
+  var arr = Array.from(fileList).filter(function(f){ return f.type.startsWith('video/'); });
+  if (!arr.length) { showToast('⚠️ Nenhum vídeo encontrado'); return; }
+  arr.forEach(function(f) { addVideo(f); });
+}
+
+function addVideo(file) {
+  var id  = 'v' + Date.now() + Math.random().toString(36).slice(2);
+  var url = URL.createObjectURL(file);
+  var entry = { id: id, file: file, url: url, name: file.name, duration: 0 };
+  videos.push(entry);
+  renderCard(entry);
+  updateBatchBar();
+}
+
+// ── Render card ───────────────────────────────────────────────
+function renderCard(entry) {
+  var id = entry.id;
+  var card = document.createElement('div');
+  card.className = 'vcard';
+  card.id = 'card_' + id;
+  card.innerHTML =
+    '<div class="vcard-top">' +
+      '<span style="font-size:20px">🎬</span>' +
+      '<span class="vcard-name" title="'+escHtml(entry.name)+'">'+escHtml(entry.name)+'</span>' +
+      '<span class="vcard-meta" id="meta_'+id+'">—</span>' +
+      '<button class="vcard-del" onclick="removeVideo(\''+id+'\')" title="Remover">✕</button>' +
+    '</div>' +
+    '<div class="vcard-body">' +
+      '<div class="vprev-wrap">' +
+        '<video class="vp" id="vid_'+id+'" src="'+entry.url+'" preload="metadata" muted playsinline></video>' +
+        '<div class="scrubber-wrap">' +
+          '<div class="scrubber-row">' +
+            '<span id="tc_'+id+'">0:00</span>' +
+            '<input type="range" id="scr_'+id+'" min="0" max="1000" value="0" step="1" oninput="onScrub(\''+id+'\',this.value)">' +
+            '<span id="td_'+id+'">0:00</span>' +
+          '</div>' +
+          '<div class="prog-bar"><div class="prog-fill" id="prog_'+id+'" style="width:0%"></div></div>' +
+        '</div>' +
+        '<div class="vcard-btns">' +
+          '<button class="vbtn primary" onclick="extractLast(\''+id+'\')">⏭ Último frame</button>' +
+          '<button class="vbtn" onclick="extractCurrent(\''+id+'\')">📸 Frame atual</button>' +
+          '<button class="vbtn" id="playbtn_'+id+'" onclick="togglePlay(\''+id+'\')">▶ Play</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="fprev-wrap">' +
+        '<div class="frame-box" id="fbox_'+id+'">' +
+          '<div class="placeholder">Nenhum frame<br>extraído ainda</div>' +
+        '</div>' +
+        '<div class="frame-ts" id="fts_'+id+'"></div>' +
+        '<div class="fdl-row">' +
+          '<button class="vbtn" id="dlbtn_'+id+'" style="flex:1;justify-content:center" onclick="downloadFrame(\''+id+'\')" disabled>⬇ Baixar PNG</button>' +
+          '<button class="vbtn" id="cpbtn_'+id+'" onclick="copyFrame(\''+id+'\')" disabled title="Copiar imagem">📋</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  vlist.appendChild(card);
+
+  // Setup video events
+  var vid = document.getElementById('vid_' + id);
+  vid.addEventListener('loadedmetadata', function(){
+    var dur = vid.duration || 0;
+    entry.duration = dur;
+    document.getElementById('meta_' + id).textContent = fmtTime(dur) + ' · ' + fmtSize(entry.file.size);
+    document.getElementById('td_' + id).textContent = fmtTime(dur);
+  });
+  vid.addEventListener('timeupdate', function(){
+    if (!vid.duration) return;
+    var pct = vid.currentTime / vid.duration;
+    document.getElementById('scr_' + id).value = Math.round(pct * 1000);
+    document.getElementById('tc_' + id).textContent = fmtTime(vid.currentTime);
+    document.getElementById('prog_' + id).style.width = (pct * 100) + '%';
+  });
+  vid.addEventListener('ended', function(){
+    document.getElementById('playbtn_' + id).textContent = '▶ Play';
+  });
+  vid.addEventListener('pause', function(){
+    document.getElementById('playbtn_' + id).textContent = '▶ Play';
+  });
+  vid.addEventListener('play', function(){
+    document.getElementById('playbtn_' + id).textContent = '⏸ Pause';
+  });
+}
+
+// ── Controls ──────────────────────────────────────────────────
+function togglePlay(id) {
+  var vid = document.getElementById('vid_' + id);
+  if (vid.paused) vid.play(); else vid.pause();
+}
+
+function onScrub(id, val) {
+  var vid = document.getElementById('vid_' + id);
+  if (!vid.duration) return;
+  vid.currentTime = (val / 1000) * vid.duration;
+  document.getElementById('tc_' + id).textContent = fmtTime(vid.currentTime);
+}
+
+// ── Frame extraction ──────────────────────────────────────────
+function extractLast(id) {
+  var entry = videos.find(function(v){ return v.id === id; });
+  if (!entry) return;
+  var vid = document.getElementById('vid_' + id);
+  if (!vid.duration) { showToast('⏳ Aguarde o vídeo carregar'); return; }
+  seekAndCapture(id, vid, vid.duration - 0.001);
+}
+
+function extractCurrent(id) {
+  var vid = document.getElementById('vid_' + id);
+  seekAndCapture(id, vid, vid.currentTime);
+}
+
+function seekAndCapture(id, vid, time) {
+  vid.pause();
+  document.getElementById('playbtn_' + id).textContent = '▶ Play';
+
+  // Show loading state
+  var fbox = document.getElementById('fbox_' + id);
+  fbox.innerHTML = '<div class="placeholder" style="animation:none">⏳ Extraindo...</div>';
+
+  function onSeeked() {
+    vid.removeEventListener('seeked', onSeeked);
+    var canvas = document.createElement('canvas');
+    canvas.width  = vid.videoWidth  || 1920;
+    canvas.height = vid.videoHeight || 1080;
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+    var dataUrl = canvas.toDataURL('image/png');
+
+    frames[id] = { dataUrl: dataUrl, time: vid.currentTime };
+
+    // Show in frame box
+    fbox.innerHTML = '<img src="' + dataUrl + '" alt="Frame extraído">';
+    document.getElementById('fts_' + id).textContent =
+      '🕐 ' + fmtTime(vid.currentTime) + ' · ' + canvas.width + '×' + canvas.height;
+    document.getElementById('dlbtn_' + id).disabled = false;
+    document.getElementById('cpbtn_' + id).disabled = false;
+
+    // Update scrubber to match
+    if (vid.duration) {
+      var pct = vid.currentTime / vid.duration;
+      document.getElementById('scr_' + id).value = Math.round(pct * 1000);
+      document.getElementById('tc_' + id).textContent = fmtTime(vid.currentTime);
+      document.getElementById('prog_' + id).style.width = (pct * 100) + '%';
+    }
+
+    showToast('✅ Frame capturado em ' + fmtTime(vid.currentTime));
+  }
+
+  vid.addEventListener('seeked', onSeeked);
+  vid.currentTime = Math.min(time, vid.duration - 0.001);
+}
+
+// ── Batch extract ─────────────────────────────────────────────
+function extractAllLast() {
+  var btn = document.getElementById('batchBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Processando...';
+
+  var queue = videos.slice();
+  var done  = 0;
+
+  function next() {
+    if (!queue.length) {
+      btn.disabled = false;
+      btn.textContent = '⚡ Extrair último frame de todos';
+      showToast('✅ ' + done + ' frames extraídos!');
+      return;
+    }
+    var entry = queue.shift();
+    var vid   = document.getElementById('vid_' + entry.id);
+
+    function tryExtract() {
+      if (!vid.duration) {
+        vid.addEventListener('loadedmetadata', tryExtract, { once: true });
+        return;
+      }
+      function onSeeked() {
+        vid.removeEventListener('seeked', onSeeked);
+        var canvas = document.createElement('canvas');
+        canvas.width  = vid.videoWidth;
+        canvas.height = vid.videoHeight;
+        canvas.getContext('2d').drawImage(vid, 0, 0);
+        var dataUrl = canvas.toDataURL('image/png');
+        frames[entry.id] = { dataUrl: dataUrl, time: vid.currentTime };
+
+        var fbox = document.getElementById('fbox_' + entry.id);
+        if (fbox) fbox.innerHTML = '<img src="' + dataUrl + '">';
+
+        var ts = document.getElementById('fts_' + entry.id);
+        if (ts) ts.textContent = '🕐 ' + fmtTime(vid.currentTime) + ' · ' + canvas.width + '×' + canvas.height;
+
+        var dl = document.getElementById('dlbtn_' + entry.id);
+        var cp = document.getElementById('cpbtn_' + entry.id);
+        if (dl) dl.disabled = false;
+        if (cp) cp.disabled = false;
+
+        done++;
+        document.getElementById('batchInfo').textContent = videos.length + ' vídeos · ' + done + ' extraídos';
+        next();
+      }
+      vid.addEventListener('seeked', onSeeked);
+      vid.currentTime = vid.duration - 0.001;
+    }
+    tryExtract();
+  }
+  next();
+}
+
+// ── Download & Copy ──────────────────────────────────────────
+function downloadFrame(id) {
+  var f = frames[id];
+  if (!f) return;
+  var entry = videos.find(function(v){ return v.id === id; });
+  var name  = entry ? entry.name.replace(/\.[^.]+$/, '') : 'frame';
+  var a = document.createElement('a');
+  a.href     = f.dataUrl;
+  a.download = name + '_' + fmtTimeFile(f.time) + '.png';
+  a.click();
+  showToast('⬇ Baixando frame...');
+}
+
+function copyFrame(id) {
+  var f = frames[id];
+  if (!f) return;
+  fetch(f.dataUrl)
+    .then(function(r){ return r.blob(); })
+    .then(function(blob){
+      var item = new ClipboardItem({ 'image/png': blob });
+      return navigator.clipboard.write([item]);
+    })
+    .then(function(){ showToast('📋 Imagem copiada!'); })
+    .catch(function(){ showToast('⚠️ Não foi possível copiar — tente baixar'); });
+}
+
+// ── Remove video ──────────────────────────────────────────────
+function removeVideo(id) {
+  var entry = videos.find(function(v){ return v.id === id; });
+  if (entry) URL.revokeObjectURL(entry.url);
+  videos = videos.filter(function(v){ return v.id !== id; });
+  delete frames[id];
+  var card = document.getElementById('card_' + id);
+  if (card) card.remove();
+  updateBatchBar();
+}
+
+// ── UI helpers ────────────────────────────────────────────────
+function updateBatchBar() {
+  var bar  = document.getElementById('batchBar');
+  var info = document.getElementById('batchInfo');
+  var n    = videos.length;
+  if (n >= 2) {
+    bar.style.display = 'flex';
+    info.textContent  = n + ' vídeos carregados';
+  } else {
+    bar.style.display = 'none';
+  }
+}
+
+var toastTimer;
+function showToast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2200);
+}
+
+function fmtTime(s) {
+  if (!s || isNaN(s)) return '0:00';
+  var m = Math.floor(s / 60);
+  var sec = Math.floor(s % 60);
+  return m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+
+function fmtTimeFile(s) {
+  if (!s || isNaN(s)) return '0s';
+  return Math.floor(s) + 's' + Math.round((s % 1) * 100) + 'ms';
+}
+
+function fmtSize(bytes) {
+  if (bytes > 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+  return (bytes / 1024).toFixed(0) + ' KB';
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
